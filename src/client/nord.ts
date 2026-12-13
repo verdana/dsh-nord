@@ -103,6 +103,7 @@ const TOKENS: readonly (readonly [name: string, light: string, dark: string])[] 
   ['--dsw-alias-bg-layer-3', P.nord4, P.nord3],
   ['--dsw-alias-bg-document-preview', P.nord6, P.nord0],
   ['--dsw-alias-label-document-preview', P.nord1, P.nord4],
+  ['--dsw-alias-bg-presentation-stage', P.nord0, P.nord0],
   ['--dsw-alias-bg-module-platform', P.nord5, P.nord1],
   ['--dsw-alias-bg-multi-select', P.nord5, P.nord2],
   ['--dsw-alias-bg-overlay', P.nord4, P.nord2],
@@ -136,6 +137,13 @@ const TOKENS: readonly (readonly [name: string, light: string, dark: string])[] 
   ['--dsw-alias-button-ghost-active-border', P.nord9, P.nord9],
   ['--dsw-alias-button-ghost-active-fill', P.nord5, P.nord2],
   ['--dsw-alias-button-ghost-active-hover', P.nord4, P.nord3],
+
+  // Appearance selector (new in 0.3.0): the selected card reuses the ghost
+  // active fill, and its border takes the frost accent instead of upstream's
+  // blue-700 (light / blue-500 dark) default.
+  ['--dsw-alias-appearance-selected-fill', P.nord5, P.nord2],
+  ['--dsw-alias-appearance-selected-border', P.nord9, P.nord9],
+
   ['--dsw-alias-button-info-fill', FROST_STRONG, P.nord8],
   ['--dsw-alias-button-info-hover', FROST_PRESSED, P.nord7],
   ['--dsw-alias-button-primary-dimmed', P.nord4, P.nord2],
@@ -365,11 +373,15 @@ export function tableStylesheet(): string {
  * plugin's readout together. The `:has()` guard leaves the outlet untouched
  * whenever this plugin contributes no bar, and `!important` is required because
  * the shell writes `display: contents` as an inline style on the same element.
+ * The guard matches a descendant instead of a child: since 0.3.0 the shell wraps
+ * every list entry in its own `display: contents` anchor
+ * (`div[data-slot-item]`), so the bar sits one level below the outlet. The
+ * wrapper contributes no box, so the outlet's flex items are unchanged.
  * @returns stylesheet text for one `<style>` element.
  */
 export function surfaceStylesheet(): string {
   return [
-    `div[data-slot="conversation.composer.dock"]:has(> [${BAR_ATTR}]){`
+    `div[data-slot="conversation.composer.dock"]:has([${BAR_ATTR}]){`
     + 'display:flex!important;align-items:center;justify-content:center;gap:12px;max-width:100%;}',
     `[${BAR_ATTR}]{display:inline-flex;align-items:center;gap:6px;flex:none;margin-top:4px;padding: 1px 8px;border-radius:24px;`
     + 'border:0;background:transparent;color:var(--dsw-alias-label-tertiary);font-family:inherit;'

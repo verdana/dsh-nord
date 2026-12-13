@@ -70,6 +70,10 @@ export function apply(ctx: Context, config: NordConfig): void {
     webCtx.effect(() => webCtx.webServer.register({
       kind: 'exact',
       path: BALANCE_PATH,
+      // 0.3.0 gates every matched route on the Web session cookie by default.
+      // Pin it: the browser's same-origin fetch carries the cookie, while a
+      // later default change must not expose the balance read anonymously.
+      auth: 'required',
       handler: (req, res) => handleBalance(ctx, source, req, res),
     }), 'dsh-nord: balance route')
   })
