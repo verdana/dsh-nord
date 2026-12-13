@@ -16,6 +16,18 @@
   Automatic 下显示实际运行的 provider；插件的四个契约面（primitives 导出、dock 槽位声明与出口、槽位运行时、`overrideTokens`）
   与前端壳 `dist` 逐字节相同，**插件代码零改动**（见 [COMPAT-0.2.2-rc.5.md](./COMPAT-0.2.2-rc.5.md)）。
 - rc.5 上构建、`tsc` 与 38 项单测全绿；运行中的 rc.5 宿主 `GET /nord/balance` 返回 200。
+- 兼容性核查推进到 dsh `0.3.0-rc.1`：构建基线 `0.2.2-rc.5` → `0.3.0-rc.1`，14 个 devDependencies 同步，`cordis` 4.1.0 → 4.2.0、`schemastery` 3.19.0 → 3.20.0、React 19.3.1。0.3.0 是跨代大版本（React 19、动态 client 包、槽位运行时重写、认证默认收紧），插件不再零改动（见 [COMPAT-0.3.0-rc.1.md](./COMPAT-0.3.0-rc.1.md)）。
+
+### 修复
+
+- **余额条在 dsh `0.3.0` 上不显示**。0.3.0 的 list 槽位把每个条目包进自己的 `[data-slot-item]` 行根（`display: contents`），dock 的样式原本用直接子选择器 `:has(> [data-dsh-nord-bar])` 匹配余额条，行根插在中间后整条规则失效。改为后代选择器 `:has([data-dsh-nord-bar])`，余额读数与官方轮次/步骤 pill 重新并排。
+
+### 变更
+
+- 余额接口 `GET /nord/balance` 显式声明 `auth: 'required'`。dsh 0.3.0 起 `WebRoute` 的认证默认就是必需的，显式写死是为了不让未来默认值再变时把余额读数变成匿名接口；页面里的同源 `fetch` 照常带会话 cookie，命令行直接请求会得到 401。
+- 补上 dsh 0.3.0 新增的 3 枚主题 token（演示舞台底色、外观选择卡的选中填充与描边），否则新界面会露出上游默认蓝灰。
+- `dsh.client.inject` 增加 `@deepseek-ai/dsh-client-ui-primitives`：0.3.0 把它改成了动态加载包，写进清单后依赖关系与到达顺序不再靠隐式约定。
+- 0.3.0-rc.1 上构建、`tsc` 与 38 项单测全绿；宿主插件行 `active`，`/nord/balance` 401、未知路径 404。浏览器侧实机验证未重跑——0.3.0 的登录页要求 43 字符 token，本机沙箱拿不到会话；残余风险与替代证据写在 COMPAT 文件里。版本号本轮保持 `0.4.4`，下一个发布取 `0.4.5`。
 
 ## [0.4.4] - 2026-11-12
 

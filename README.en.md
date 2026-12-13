@@ -4,7 +4,7 @@
 
 [中文](https://github.com/verdana/dsh-nord/blob/main/README.md) | **English**
 
-A Nord repaint for the [dsh](https://github.com/deepseek-ai/deepseek-harness) Web GUI: the Nord palette, a settings page of its own, and a DeepSeek balance readout under the composer. From dsh **0.2.1** the host manages fonts and sizes itself; on 0.2.0 this plugin still provides font replacement. Only dsh **0.2.0 / 0.2.1 / 0.2.2** are supported; `0.1.7` and older are no longer supported.
+A Nord repaint for the [dsh](https://github.com/deepseek-ai/deepseek-harness) Web GUI: the Nord palette, a settings page of its own, and a DeepSeek balance readout under the composer. From dsh **0.2.1** the host manages fonts and sizes itself; on 0.2.0 this plugin still provides font replacement. The build baseline is dsh **0.3.0**, with **0.3.0 / 0.2.2 / 0.2.1** supported; `0.2.0` has dropped out of the window (its code is kept this round and removed in the next cleanup), and `0.1.7` and older are no longer supported.
 
 > Version and per-release changes live in [CHANGELOG.md](./CHANGELOG.md); the latest version on npm is the badge above.
 
@@ -12,7 +12,7 @@ A Nord repaint for the [dsh](https://github.com/deepseek-ai/deepseek-harness) We
 
 ## Features
 
-- **Nord palette** —— 132 design tokens (93 semantic aliases, 10 named surfaces, 29 raw-scale patches), one set for light and one for dark, following dsh's own *Appearance* setting. No hard-coded colors, no DOM surgery, and uninstalling restores everything.
+- **Nord palette** —— 141 design tokens (103 semantic aliases, 9 named surfaces, 29 raw-scale patches), one set for light and one for dark, following dsh's own *Appearance* setting. No hard-coded colors, no DOM surgery, and uninstalling restores everything.
 - **Selectable fonts** —— Interface font and code font are chosen separately: follow the system, one of eight presets (Maple Mono, JetBrains Mono, Cascadia Code, Fira Code, Sarasa Gothic, LXGW WenKai, HarmonyOS Sans, MiSans), or your own CSS `font-family` string. A preset is a full fallback stack, so a family you don't have installed drops through to the next one, with CJK fallbacks appended by the plugin; every row in the dropdown renders in its own font, so you see the real result before you pick it. The UI font size still derives from dsh's *Font size* setting.
 
   > Starting with dsh **0.2.1**, the host ships its own font and size settings (Settings → General settings → Font size as of 0.2.2), and this plugin steps aside: it injects no font stylesheet at all and the settings page's font group keeps a single explanatory line. On the other supported host (0.2.0) the plugin still provides font replacement.
@@ -30,21 +30,22 @@ A Nord repaint for the [dsh](https://github.com/deepseek-ai/deepseek-harness) We
 
 ## Requirements
 
-- Supported dsh: **`0.2.2-rc.5`** (the build baseline; build, type check and unit tests are green on `rc.5`), **`0.2.1-rc.5`**, and **`0.2.0-rc.2`**, each tested as well; **`0.1.7` and older are no longer supported** (the `engines.dsh` floor is now `>=0.2.0-0` and that generation's compatibility code has been removed) — see [Compatibility](#compatibility).
+- Supported dsh: **`0.3.0-rc.1`** (the build baseline; build, type check and unit tests are green on `rc.1`), **`0.2.2-rc.5`**, and **`0.2.1-rc.5`**, each tested as well; **`0.2.0`** (`rc.2` was tested in an earlier round) has dropped out of the window — its code is kept this round but not re-run; **`0.1.7` and older are no longer supported** (the `engines.dsh` floor is still `>=0.2.0-0`, narrowed in the next cleanup) — see [Compatibility](#compatibility).
 - The balance readout needs `DEEPSEEK_API_KEY` (resolved through dsh's credentials service). Without credentials the bar shows an error message; theme, fonts, and settings are unaffected.
 
 ### Compatibility
 
 | dsh | Status | Fonts |
 |---|---|---|
-| `0.2.2` | Build baseline (`rc.5` tested) | Font family and size are managed by dsh's own settings; the plugin injects none |
+| `0.3.0` | Build baseline (`rc.1` tested) | Font family and size are managed by dsh's own settings; the plugin injects none |
+| `0.2.2` | Tested (`rc.5`) | Same as above |
 | `0.2.1` | Tested (`rc.5`) | Same as above |
-| `0.2.0` | Tested (`rc.2`) | The plugin provides font replacement (interface / code fonts) |
-| `0.1.7` and older | **Unsupported** (`0.4.0` dropped the `≤ 0.1.5` generation, this round dropped `0.1.7`) | — |
+| `0.2.0` | Out of window; code kept (`rc.2` tested earlier, not re-run this round) | The plugin provides font replacement (interface / code fonts) |
+| `0.1.7` and older | **Unsupported** (`0.4.0` dropped the `≤ 0.1.5` generation, `0.4.4` dropped `0.1.7`) | — |
 
-0.4.0 removed the 0.1.5 compatibility code: that generation exposed the settings namespace through a different pair of interfaces (Host `installSection` plus browser `settingsScope`), which the plugin had to support with two schemas and two transports. **dsh releases very frequently, so the plugin only keeps the current baseline plus two generations of fallback and does not maintain compatibility with older releases.** With the baseline now at `0.2.2`, that window is `0.2.2` / `0.2.1` / `0.2.0`, so `0.1.7` drops out. This round removed that generation's compatibility code (the single-weight icon fallback) and raised the `engines.dsh` floor from `>=0.1.7-0` to `>=0.2.0-0`.
+0.4.0 removed the 0.1.5 compatibility code: that generation exposed the settings namespace through a different pair of interfaces (Host `installSection` plus browser `settingsScope`), which the plugin had to support with two schemas and two transports. **dsh releases very frequently, so the plugin only keeps the current baseline plus two generations of fallback and does not maintain compatibility with older releases.** With the baseline now at `0.3.0`, that window is `0.3.0` / `0.2.2` / `0.2.1`; `0.2.0` therefore drops out, but its font layer and nav-icon patch share the same code path as 0.2.1, so this compatibility-audit round keeps it and the next cleanup removes it (the 0.1.7 generation was removed in 0.4.4).
 
-The floor is also declared in `package.json` as `engines.dsh` (`>=0.2.0-0`): dsh 0.2.1 and newer refuse older hosts at install and startup, pointing at `dsh plugin allow-version` for an exact-version exemption (for temporary verification only; it does not restore compatibility). 0.2.0 does not read that field, so it keeps working as before. **0.1.7 / 0.1.5 do not read it either, so it cannot block a 0.4.x install — do not upgrade below 0.2.0; stay on plugin 0.3.x.** The fuller version history is in [DEVELOPMENT.md](DEVELOPMENT.md#版本现实) (Chinese).
+The floor is also declared in `package.json` as `engines.dsh` (`>=0.2.0-0`): dsh 0.2.1 and newer refuse older hosts at install and startup, pointing at `dsh plugin allow-version` for an exact-version exemption (for temporary verification only; it does not restore compatibility). 0.2.0 does not read that field, so it keeps working as before. **0.1.7 / 0.1.5 do not read it either, so it cannot block a 0.4.x install — do not upgrade below 0.2.0; stay on plugin 0.3.x.** The floor is unchanged this round because the 0.2.0 code is still present; the next cleanup raises it to `>=0.2.1-0`. The fuller version history is in [DEVELOPMENT.md](DEVELOPMENT.md#版本现实) (Chinese).
 
 ## Install
 
