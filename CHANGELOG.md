@@ -6,7 +6,7 @@
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循
 [语义化版本](https://semver.org/lang/zh-CN/)。
 
-## [未发布]
+## [0.4.5] - 2026-12-13
 
 ### 文档 / 工程
 
@@ -170,7 +170,8 @@
 
 - markdown 宽表格：鼠标停在底边时不再抖动；代价是横向放不下的宽表格常驻一条横向滚动条。
 
-[未发布]: https://github.com/verdana/dsh-nord/compare/v0.4.4...HEAD
+[未发布]: https://github.com/verdana/dsh-nord/compare/v0.4.5...HEAD
+[0.4.5]: https://github.com/verdana/dsh-nord/compare/v0.4.4...v0.4.5
 [0.4.4]: https://github.com/verdana/dsh-nord/compare/v0.4.3...v0.4.4
 [0.4.3]: https://github.com/verdana/dsh-nord/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/verdana/dsh-nord/compare/v0.4.1...v0.4.2
