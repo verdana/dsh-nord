@@ -144,9 +144,9 @@ div[data-slot="conversation.composer.dock"]:has([data-dsh-nord-bar]) {
 
 ## 版本现实
 
-本插件的**构建基线是 `0.3.0-rc.1`**，并**同时支持 `0.2.2-rc.5` 与 `0.2.1-rc.5`**；`0.2.0` 已出窗、代码本轮保留。`0.3.0-rc.1` 上类型检查、构建与 38 项单测全绿；宿主侧插件行 `active`，运行中的宿主把 `/nord/balance` 拦成 401、未知路径 404（说明路由在、认证先于分发），但**浏览器侧的实机验证这一轮没有重跑**——0.3.0 的登录页要求 43 字符 token，本机沙箱既起不了隔离实例也拿不到会话 cookie；结论由「0.3.0 渲染器源码 + 升级指南 + 本插件 bundle 只 require 模块表里已有的 5 个模块」拼成，残余风险明确写在 [COMPAT-0.3.0-rc.1.md](./COMPAT-0.3.0-rc.1.md)。这一轮是跨代大版本：React 18.3 → 19.3、`ui-slots` / `ui-primitives` / `ui-dockkit` 改为 `immediately` 动态包、list 槽位给每个条目加 `[data-slot-item]` 行根、`WebRoute.auth` 默认 required、主题新增 3 枚 alias。插件相应改了 dock 选择器、补了 3 枚 token、把余额路由显式钉成 `auth: 'required'`，`dsh.client.inject` 增加 primitives。完整探针结果仍是 rc.1 那一轮（设置页全过、接口探针 8/9，「用量信息」座位仍在等一条有真实请求的夹具），0.2.2 / 0.2.1 / 0.2.0 上是既有结果，见「本地验证」。**`0.1.7` 已在 0.4.4 出窗**——基线升代后窗口是 `0.3.0 / 0.2.2 / 0.2.1`；0.2.0 的字体层与导航图标 DOM 补丁和 0.2.1 共用同一段代码，本轮不删、下一轮清理时再处理。**`≤ 0.1.5`（含 `0.1.5-rc.1` / `rc.2` / `rc.3` 及更早）更早就不支持**——那一代没有 `configForms`，命名空间要靠 `installSection` + `settingsScope` 另一套接口，代码为此维护了两份 schema 与双份设置传输；而 dsh 发布频繁，没有必要为远古版本养一条并行分支。（`schemastery` 不用 dsh 的版本号，本轮 `3.19.0 → 3.20.0`；`cordis` 跟着上游的 peer 钉在 `4.2.0`——0.3.0 的每个包都 peer `cordis@~4.2.0`，留在 4.1.0 会直接 `ERESOLVE`。）
+本插件的**构建基线是 `0.4.0-rc.1`**，支持窗口为 **`0.4.0` / `0.3.0` / `0.2.2`**；`0.2.1` / `0.2.0` 已出窗、代码本轮保留。`0.4.0-rc.1` 上构建、类型检查、38 项单测全绿；真实隔离实例上 `verify-settings` 全部通过、`verify-compat` 全绿（暗 / 亮各 12 项 token、dock、余额与明细面板、用量座位、Escape）；隔离 `dsh plugin add` 的 link 与 tarball 也都完成安装、层挂载、解析与首屏载荷检查。rc.3 → rc.1 共 6,832 个文件；`ui-theme` 的 `design-platform.css` / `base.css` 与 token 覆盖 API 未变，`ui-renderer` 两处 `src` 变更仅注释、`ui-slots` 无源码变更，`ui-settings` 的 `ConfigForms` 公开用法仍在，`ui-primitives` 中插件使用的按钮 / 输入 / 开关 / 菜单与图标仍兼容；**插件生产运行时代码零改动**。升级只涉及 devDependencies / lockfile，以及调整探针：通知命名空间迁到 `ui-settings-general`、确认版本设为 `2026-09-28.1`，跳过侧栏不展示的 `subagent` / `side` 会话，收集 HTTP `>= 400`，并对旧会话历史改动摘要的设计内 404 做精确豁免。完整证据见 [COMPAT-0.4.0-rc.1.md](./COMPAT-0.4.0-rc.1.md)；历史各轮见下表。
 
-**支持下限同时写进 `package.json` 的 `engines.dsh: ">=0.2.0-0"`**：dsh 0.2.1 起安装/启动会按它判定兼容性（`engines.dsh` 存在时独占判定、忽略 `peerDependencies`；预发布版本参与区间比较，所以下限写成 `-0` 才能收下 `0.2.0-rc.2`），不满足时拒绝并提示 `dsh plugin allow-version` 豁免；0.2.0 的装载器不读这个字段，所以它照常可用（0.1.7 / 0.1.5 也不读，因此拦不住 0.4.x 的安装——那里只能靠文档劝退，请用 0.3.x）。本轮没有动这个下限（0.2.0 的代码还在），下一轮删代码时抬到 `>=0.2.1-0`。改这个区间前先拿 `packages/boot/app-boot/src/plugin-compatibility.ts` 的 `evaluatePluginCompatibility()` 对这几个版本（`0.1.5-rc.3` / `0.1.7-rc.2` 应被拒，`0.2.0-rc.2` / `0.2.1-rc.5` / `0.2.2-rc.5` / `0.3.0-rc.1` 应通过）各跑一遍。
+**支持下限同时写进 `package.json` 的 `engines.dsh: ">=0.2.0-0"`**：dsh 0.2.1 起安装/启动会按它判定兼容性（`engines.dsh` 存在时独占判定、忽略 `peerDependencies`；预发布版本参与区间比较，所以下限写成 `-0` 才能收下 `0.2.0-rc.2`），不满足时拒绝并提示 `dsh plugin allow-version` 豁免；0.2.0 的装载器不读这个字段，所以它照常可用（0.1.7 / 0.1.5 也不读，因此拦不住 0.4.x 的安装——那里只能靠文档劝退，请用 0.3.x 之后的插件）。本轮没有动这个下限（0.2.1 / 0.2.0 的代码还在），下一轮删代码时抬到 `>=0.2.1-0`。改这个区间前先拿 `packages/boot/app-boot/src/plugin-compatibility.ts` 的 `evaluatePluginCompatibility()` 对这几个版本（`0.1.5-rc.3` / `0.1.7-rc.2` 应被拒，`0.2.0-rc.2` / `0.2.1-rc.5` / `0.2.2-rc.5` / `0.3.0-rc.3` / `0.4.0-rc.1` 应通过）各跑一遍。
 
 | dsh | 设置命名空间 | 备注 |
 |---|---|---|
@@ -158,8 +158,10 @@ div[data-slot="conversation.composer.dock"]:has([data-dsh-nord-bar]) {
 | `0.2.2-rc.4` | 同上 | 纯补丁：323 个包只推进 `version` 与包间依赖号；LLM 错误码新增 `CONTENT_REFUSED`（`dsh-llm` 与 3 个内联错误表的包各 +1 行），三个浏览器 bundle 只换了内嵌的版本串 / commit 常量，`dsh-experimental-liveshare` 修了桌面壳 worker 的 `ELECTRON_RUN_AS_NODE` 透传；dock 槽位、槽位运行时、主题 token、Host 路由零变化，插件代码零改动（[COMPAT-0.2.2-rc.4.md](COMPAT-0.2.2-rc.4.md)） |
 | `0.2.2-rc.5` | 同上 | 功能轮：`packages/bundle/base/cordis.patch.yml` 删掉 `- id: web` 的 `searchProvider: deepseek-search-api`，`dsh-web` 在未配置时按请求的 `llmProvider` 选 provider（`deepseek-official` / `deepseek-account` 路由走免次费的 Messages 搜索，其余路由与模型请求之外走 Search API），`WebSearchRequest` 增可选 `llmProvider`；设置页 Web Search 卡在 Automatic 下显示实际 provider（独立 client bundle，不进壳）。380 个包只推进 `version` 一行，插件消费的 13 个包各自只有 `package.json` 变化；dock 槽位、槽位运行时、主题 token、Host 路由零变化，插件代码零改动（[COMPAT-0.2.2-rc.5.md](COMPAT-0.2.2-rc.5.md)） |
 | `0.3.0-rc.1` | 同上 | 跨代大版本：React 18.3 → 19.3，`ui-slots` / `ui-primitives` / `ui-dockkit` 改为 `immediately` 动态包，list 槽位给每个条目加 `[data-slot-item]` 行根，`WebRoute.auth` 默认 required，主题新增 3 枚 alias；插件改成后代选择器、补 3 枚 token、显式 `auth: 'required'`、`client.inject` 加 primitives。宿主行 `active`，`/nord/balance` 401、未知路径 404；浏览器侧未重跑（[COMPAT-0.3.0-rc.1.md](COMPAT-0.3.0-rc.1.md)） |
+| `0.3.0-rc.3` | 同上 | 补丁轮：rc.1 → rc.3 共 4,269 个文件，主力是 computer use（cua）迁入与清理、会话 / 模型目录相关指南项。插件消费的 14 个包只有 `package.json` 与 README（6 个包仅 `package.json`；`ui-settings` 一处 `src/client/index.ts` 注释、`dsh-session` 一处测试文件），壳与加载器相关包也只有文档 / 包元数据 / 注释，运行时代码零改动；发布包 peer 变为 `cordis@~4.2.1` / `schemastery@~3.20.1`，devDeps 同步升到 `0.3.0-rc.3` 与 `cordis` 4.2.1 / `schemastery` 3.20.1，干净重装后构建、tsc、38 项单测全绿；`/nord/balance` 401、未知路径 404（[COMPAT-0.3.0-rc.3.md](./COMPAT-0.3.0-rc.3.md)） |
+| `0.4.0-rc.1` | 同上 | 最新基线：14 个 dsh devDependencies 与 `cordis` 4.3.0 / `schemastery` 3.21.0 同步，生产运行时代码零改动；真实页面探针、38 项单测、构建 / 类型检查以及 link / tarball 安装全绿。旧会话历史的 `changes.summary` 404 是上游“只为存活会话保留明细”的设计内结果（[COMPAT-0.4.0-rc.1.md](./COMPAT-0.4.0-rc.1.md)） |
 
-**基线跟着最新一代走**，理由很实际：旧代随时可能把插件依赖的东西删掉，而类型面看不见运行时早已走另一条分支的漂移。升基线时让 `npm run typecheck` 先暴露这类删除，比等用户在旧代上踩到更便宜。支持窗口约定为「当前基线 + 两代回退」（现在是 0.3.0 / 0.2.2 / 0.2.1），再老就删代码，不再平移兼容层。
+**基线跟着最新一代走**，理由很实际：旧代随时可能把插件依赖的东西删掉，而类型面看不见运行时早已走另一条分支的漂移。升基线时让 `npm run typecheck` 先暴露这类删除，比等用户在旧代上踩到更便宜。支持窗口约定为「当前基线 + 两代回退」（现在是 0.4.0 / 0.3.0 / 0.2.2），再老就删代码，不再平移兼容层。
 
 设置不再有跨代分支：`ctx.configForms.get(entryId)` 是唯一入口（这个接口从 0.1.7 起取代了 `installSection` + `settingsScope`），字段表只有一份 schema，每个字段都带 `.volatile()`（否则整个命名空间会被 `describe()` 过滤掉）。
 
@@ -182,14 +184,14 @@ node scripts/shots/verify-settings.mjs
 **传递依赖**、不在本仓库的 `package.json` 里，npm 不会主动替它们跟着升，于是解析器把「树里还剩旧
 版本」判成冲突。rc.4 → rc.5、`0.2.1-rc.5` → `0.2.2-rc.1` 各撞了一次；后者更麻烦，因为 0.2.2 的每个包
 还把 `cordis` 的 peer 抬到了 `~4.1.0`——那个得跟着换，清树解决不了。`0.2.2-rc.1` → `rc.2` 又因为 `dsh-settings` 新增的 `dsh-brand` / `dsh-session` 精确 peer 撞了一次，把这两枚显式写进 devDependencies 即可，不必清树。干净解法是先删 `node_modules` 与 `package-lock.json`
-再装 —— 两者都是可再生资产，比 `--force` 留下半新半旧的树可靠。
+再装 —— 两者都是可再生资产，比 `--force` 留下半新半旧的树可靠。0.3.0-rc.1 → rc.3 又撞了一次：发布包的 peer 范围随 workspace 协议解析成 `cordis ~4.2.1` / `schemastery ~3.20.1`，`dsh-credentials` 还带精确 peer `dsh-launch-environment@0.3.0-rc.3`，而旧锁里仍是 rc.1 树；把 cordis / schemastery 升上去后仍需干净重装。0.3.0-rc.3 → 0.4.0-rc.1 同样因精确 peer 与 `cordis ~4.3.0` / `schemastery ~3.21.0` 的范围冲突触发 `ERESOLVE`；本轮先删 `node_modules` 与 `package-lock.json`，再用工作区内的 npm 缓存安装，`npm ls --depth=0` 确认顶层依赖全部落在目标版本。
 
 **「五处」现在要看的东西里有四面已经出过事**（token 增删、图标名、设置左栏行结构、body 字体 token），
 所以升基线时别只看 `typecheck`：它只报删除，报不出「结构还在但形状变了」。
 
 **五处类型与探针都看不见、升级时值得主动查的东西：**
 
-- **新增/删除的配色 token。** 上游只往 `ui-theme/src/styles/design-platform.css` 里加，而探针只抽样十几个，抽不到新加的。做法是拿两个 tag 比这份文件（`git diff dsh-v<旧>..dsh-v<新> -- packages/client/ui-theme/src/styles/design-platform.css | grep -E '^[-+]\s+--dsw-'`）：新增的 alias 若没被这层覆盖，就会露出非 Nord 的颜色，**被删的那个则变成一条没人读的死覆盖**。0.2.0 加了 8 枚（4 枚需补）；0.2.2 加了 6 枚插画 alias 加 `state-done-primary`（都要补），并删掉了 `--dsw-specific-sidebar-nav-item-hover`（本层原本覆盖着它，本轮清掉）；0.3.0 加了 3 枚（`bg-presentation-stage`、`appearance-selected-fill` / `-border`，都已补）。
+- **新增/删除的配色 token。** 上游只往 `ui-theme/src/styles/design-platform.css` 里加，而探针只抽样十几个，抽不到新加的。做法是拿两个 tag 比这份文件（`git diff dsh-v<旧>..dsh-v<新> -- packages/client/ui-theme/src/styles/design-platform.css | grep -E '^[-+]\s+--dsw-'`）：新增的 alias 若没被这层覆盖，就会露出非 Nord 的颜色，**被删的那个则变成一条没人读的死覆盖**。0.2.0 加了 8 枚（4 枚需补）；0.2.2 加了 6 枚插画 alias 加 `state-done-primary`（都要补），并删掉了 `--dsw-specific-sidebar-nav-item-hover`（本层原本覆盖着它，本轮清掉）；0.3.0 加了 3 枚（`bg-presentation-stage`、`appearance-selected-fill` / `-border`，都已补）；0.4.0-rc.1 的 `design-platform.css` 没有变化，共 240 枚 token，抽样 12 项在真实页面暗 / 亮模式全部命中。
 - **图标名。** ui-primitives 改过一次名字（0.1.7 的 `IconChevronDownOutline` → 0.2.0 拆成 `…Regular` / `…Medium`）；`0.1.7` 出窗后只剩一种写法，`NordSection.tsx` 只解析 `…Regular`，再退回本地 SVG（本地那份是宿主字形的等比复制）。宿主若再重画图标，核对点就只有这一个名字；退回兜底时肉眼一样，仍是以后的隐患。
 - **设置左栏的导航行结构。** 0.2.2 正是把这件事改了：行里多了一层 `span.navIcon`，并且给出了 `settings.section.icon` 槽位——旧的「藏掉直接子 svg」规则当场失效，两个图标同时出现（见上文「设置页占一整页」）。现在 0.2.2+ 走槽位、旧代走补丁，判据是行里有没有 `data-dsh-nord-icon`。以后要查的是**槽位本身**：`settings.section.icon` 的 owner props 是否还是 `{ size, active }`、shell 是否仍然「命中就顶替默认字形」，以及 `SettingsRoot.tsx` 的行结构是否又变了（补丁那条路会静默退回齿轮）。
 - **body 级的字体 token。** 0.2.1 在 `ui-theme/src/styles/base.css:29-31` 的 `body` 上重新声明 `--dsw-font-family` / `--ds-font-family-code`（值引用新的 `--dsh-font-family-*-default`）。插件写 `:root` 的覆盖会被 body 自己的声明压掉：界面与代码字体**静默**退回上游默认栈，没有任何报错，而只读 `documentElement` 的旧探针会给出假绿灯。0.2.1 起插件整体让位（`src/client/host-fonts.ts`），探针按宿主 release 分支：宿主自管时断言「不注入字体层、body 不是插件栈、设置页只剩说明」，旧版才断言插件字体生效。
@@ -221,13 +223,14 @@ $env:DSH_BIN='D:\dsh-rc2\node_modules\.bin\dsh.cmd'; node scripts/shots/verify-c
 
 | 探针 | 覆盖什么 |
 |---|---|
-| `verify-compat.mjs` | 插件站在哪些上游接口上：模块加载器、插件样式表、两套调色板各抽 12 项 token、dock 槽位与那条 `:has()` 规则、余额读数、明细面板、「用量信息」座位、Escape、零 console 报错。字体面按宿主分支：0.2.1+ 断言「不注入字体层、body 不是插件栈」，旧版断言插件字体生效。**升 dsh 之后先跑这个** |
+| `verify-compat.mjs` | 插件站在哪些上游接口上：模块加载器、插件样式表、两套调色板各抽 12 项 token、dock 槽位与那条 `:has()` 规则、余额读数、明细面板、「用量信息」座位、Escape、无意外 console / HTTP 报错。0.4.0-rc.1 起只精确豁免夹具历史 `workspace/changes` 事件对应的 `changes.summary` 404（上游只为存活会话保留明细），其余错误仍失败。字体面按宿主分支：0.2.1+ 断言「不注入字体层、body 不是插件栈」，旧版断言插件字体生效。**升 dsh 之后先跑这个** |
 | `verify-settings.mjs` | 设置页与字体选择器：左栏入口与顺序、「通用」里已经没有本插件的行、独立页面的几何、**左栏图标（槽位路径与 DOM 补丁路径分别断言「有且只有一个字形」）**；字体面同样分支 —— 0.2.1+ 只断言委托说明（字体选择器不再出现），旧版跑完整字体菜单流程并核对写库的 profile patch |
 
 两处经验：探针都**等结果**而不是等固定时长（乐观写与过 wire 的写落地时刻不同）；判「在不在会话页」看 `[data-slot="conversation.composer.dock"]` 是否存在，而不是看页面像不像会话——空会话的 hero 页不渲染这个槽位。
 
 **0.2.1 的两处探针适配**：设置入口从侧栏底部按钮挪进了账号菜单（探针两处入口都试）；会话文件升到 v4，`lab.mjs` 按投影缓存里的 `formatVersion` 选会话文件、找不到旧夹具时退回真实 home 里的任一可用会话。新版 workspace 存储如果丢弃合成工作区，`verify-compat` 的会话段（dock / 余额条 / 面板）会报「会话夹具没列进侧栏」并打印侧栏原文 —— 那是夹具问题，不是插件回归；模块加载器、插件样式表、字体委托、两套 token 抽样都在它之前就通过。
 
+**在 0.4.0-rc.1 上（2026-12-27）**：`npm run build`、`npm run typecheck`、`npm test` 的 38 项单测全部通过（38 pass / 0 fail / 0 skipped）。`verify-settings` 全过：左栏顺序「账号与余额 / 通用设置 / 模型 / Agent 预设 / 远程连接 / Nord 主题」，「通用」不再含插件行，独立页标题与三组均在，564×553 内容无滚动，槽位图标 16×16 且齿轮未渲染，页脚版本 0.4.5 与分隔线正常，字体委托给 dsh，console 报错 0。`verify-compat` 全过：插件表面样式 2,413B / 宽表格规则 69B，字体层交给 dsh，暗 / 亮各 12 项 token 命中，dock 为 flex 且有三个子节点、读数 `余额 CNY 42.50`，明细面板 300×185 的四行与「用量信息」链接均在，Escape 关闭，仅 1 条夹具历史摘要的设计内 404。`release-lab` 的 link 与 tarball 均完成真实 `dsh plugin add`、层挂载、解析、首屏 payload 与 91,097B 浏览器产物检查。版本号保持 `0.4.5`，不发版。
 **在 0.2.2-rc.1 上（2026-11-06）**：`verify-settings` 全部通过（含新加的图标断言：槽位给出 16×16、齿轮未渲染、行未被补丁标记）；`verify-compat` 8/9，唯一挂着的仍是「用量信息」座位，与 rc.4 / rc.5 同一处夹具缺口。**另拿 `0.2.1-rc.5` 复跑了 `verify-settings`**，确认旧代的补丁路径没被这次的改动弄坏（结果为「自有字形 16px×16px，齿轮已隐藏」，全过）。浏览器产物从 84.15 kB 涨到 86.37 kB（新增图标组件与 7 枚 token），Host 半边四个产物大小不变。
 
 **在 0.2.1-rc.5 上（2026-10-30）**：`verify-settings` 全部通过；`verify-compat` 除「用量信息」座位外全绿（8/9），并且那次重建的 `lib/` 五个产物与升级前**逐字节相同**。那座座位要求会话的 `modelSelection` 投影带 provider，而空白会话的 `lastUsed` / `pending` 都是 `null` —— 探针优先挑「投影缓存里记着 `lastUsed`」的会话，但隔离 home 里模型列表拿不到时它仍不出现。同一份探针在 `0.2.1-rc.2` / `rc.4` 上表现完全一致，所以这是**夹具缺口而不是版本差异**（详见 [COMPAT-0.2.1-rc.5.md](COMPAT-0.2.1-rc.5.md) §3）。上一轮修掉了抽样表停在 0.4.1 之前的两条 token 期望值（[COMPAT-0.2.1-rc.4.md](COMPAT-0.2.1-rc.4.md) §3）。

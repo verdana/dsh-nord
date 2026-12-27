@@ -14,6 +14,7 @@
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { zstdDecompressSync } from 'node:zlib'
 import { hostOwnsFonts } from '../../lib/fonts.js'
 import {
   createBalanceMock, dismissWelcome, dshVersion, ensureProfile, HOME, openPage, prepareHome, ROOT, sleep,
@@ -54,7 +55,18 @@ function findSessionFixture() {
     const names = [`session.v${formatVersion}.jsonl.zstd`, 'session.v4.jsonl.zstd', 'session.v3.jsonl.zstd']
     for (const name of names) {
       const source = join(root, id, name)
-      if (existsSync(source)) return { id, source, projection }
+      if (!existsSync(source)) continue
+      // 0.4.0-rc.1 的侧栏不再显示 origin=subagent/side 的会话（它们属于父会话的目录或右侧栏）。
+      // 投影里没有可靠的 origin，所以只解码首行 header，不把整段对话载入内存。
+      try {
+        const bytes = readFileSync(source)
+        const text = zstdDecompressSync(bytes).toString('utf8')
+        const origin = JSON.parse(text.slice(0, text.indexOf('\n'))).origin
+        if (origin === 'subagent' || origin === 'side') return undefined
+      } catch {
+        // 旧格式或损坏文件交给后面的实际加载逻辑判断；探针最终仍会断言会话行出现。
+      }
+      return { id, source, projection }
     }
     return undefined
   }
@@ -93,6 +105,29 @@ function findSessionFixture() {
 
 const fixture = findSessionFixture()
 const SESSION_TITLE = fixture.title
+
+/**
+ * 旧会话历史里宣布过改动的序号。
+ *
+ * 0.4.0-rc.1 的「显示代码改动」默认开启，Deliverables 会为这些历史事件请求
+ * `/api/changes.summary`。上游只为**当前存活的会话**保留明细，所以旧会话得到 404
+ * 是设计内结果，界面收到后不显示那张已过期的改动卡片。浏览器仍会把这条 404
+ * 记到 console，因此错误闸只放行与这份夹具历史事件一一对应的摘要请求。
+ * @param source - 夹具会话的 v4 文件。
+ * @returns 历史 `workspace/changes` 事件的序号集合。
+ */
+function historicalChangeSeqs(source) {
+  try {
+    const text = zstdDecompressSync(readFileSync(source)).toString('utf8')
+    return new Set(text.trim().split('\n').map((line) => JSON.parse(line))
+      .filter((event) => event.type === 'workspace/changes' && Number.isSafeInteger(event.seq))
+      .map((event) => event.seq))
+  } catch {
+    return new Set()
+  }
+}
+
+const historicalChanges = historicalChangeSeqs(fixture.source)
 
 /** mock 返回的余额，用来确认读数已经到位。 */
 const EXPECTED = '42.50'
@@ -162,8 +197,8 @@ writeFileSync(join(HOME, 'settings.yaml'), [
   '  preference: system',
   'locale:',
   '  preference: zh',
-  'ui-onboarding:',
-  '  welcomeNoticeVersion: 2026-08-13.1',
+  'ui-settings-general:',
+  '  welcomeNoticeVersion: 2026-09-28.1',
   '',
 ].join('\n'))
 await ensureProfile()
@@ -175,9 +210,9 @@ const server = await startServer({ workspace: ROOT })
 const pluginVersion = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version
 console.log(`dsh ${await dshVersion()} × dsh-nord ${pluginVersion}\n`)
 
-let browser, page, problems
+let browser, page, problems, networkErrors
 try {
-  ;({ browser, page, problems } = await openPage(server.url))
+  ;({ browser, page, problems, networkErrors } = await openPage(server.url))
   await sleep(2500)
   await dismissWelcome(page)
 
@@ -316,9 +351,36 @@ try {
   if (!closed) throw new Error('Escape 没有关掉面板')
   ok('Escape 关闭面板', 'ok')
 
-  // ── 页面无报错 ─────────────────────────────────────────────────────────
-  if (problems.length > 0) throw new Error(`页面报错：\n${problems.join('\n')}`)
-  ok('页面无 console 报错', problems.length)
+  // ── 页面无意外报错 ─────────────────────────────────────────────────────
+  // 历史改动摘要的 404 是 rc.1 上游的预期结果：只豁免夹具自己宣布过的序号，
+  // 插件或其他路由的 404、脚本错误和其余 console 报错仍全部经过同一道闸。
+  const knownMissing = networkErrors.filter((line) => {
+    if (!line.startsWith('404 GET ')) return false
+    try {
+      const url = new URL(line.slice('404 GET '.length))
+      return url.pathname === '/api/changes.summary'
+        && url.searchParams.get('sessionId') === fixture.id
+        && historicalChanges.has(Number(url.searchParams.get('seq')))
+    } catch {
+      return false
+    }
+  })
+  const unexpectedNetwork = networkErrors.filter((line) => !knownMissing.includes(line))
+  const genericHttp404 = 'console: Failed to load resource: the server responded with a status of 404 (Not Found)'
+  let accounted404 = knownMissing.length
+  const unexpectedProblems = problems.filter((line) => {
+    if (line === genericHttp404 && accounted404 > 0) {
+      accounted404 -= 1
+      return false
+    }
+    return true
+  })
+  const unexpected = [...unexpectedProblems, ...unexpectedNetwork]
+  if (unexpected.length > 0) throw new Error(`页面报错：\n${unexpected.join('\n')}`)
+  if (knownMissing.length > 0) {
+    ok('历史改动摘要已优雅降级', `${knownMissing.length} 条上游预期 404（夹具历史 workspace/changes）`)
+  }
+  ok('页面无意外 console 报错', `${problems.length} 条，其中 ${knownMissing.length} 条为已知历史摘要 404`)
 
   const version = readFileSync(join(ROOT, 'package.json'), 'utf8').match(/"version": "([^"]+)"/)?.[1]
   console.log(`\n全部通过（dsh-nord ${version}）`)
@@ -326,6 +388,7 @@ try {
   // 「无 console 报错」那道闸在最后，前面任何一道先炸就看不到浏览器说了什么 ——
   // 而换 dsh 版本时，报错原文正是最该看的东西。
   if (problems?.length) console.error(`\n浏览器报错（${problems.length}）：\n${problems.join('\n')}`)
+  if (networkErrors?.length) console.error(`\nHTTP 错误（${networkErrors.length}）：\n${networkErrors.join('\n')}`)
   throw error
 } finally {
   await browser?.close()

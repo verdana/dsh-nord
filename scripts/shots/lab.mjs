@@ -93,8 +93,9 @@ export function prepareHome(options = {}) {
     '  preference: dark',
     'locale:',
     '  preference: zh',
-    'ui-onboarding:',
-    '  welcomeNoticeVersion: 2026-08-13.1',
+    // 0.4.0-rc.1：通知从 ui-onboarding 搬到 ui-settings-general，并换了确认版本。
+    'ui-settings-general:',
+    '  welcomeNoticeVersion: 2026-09-28.1',
     '',
   ].join('\n'))
 
@@ -223,10 +224,14 @@ export async function openPage(url, { width = 1440, height = 900, scale = 1.5 } 
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale })
   const page = await context.newPage()
   const problems = []
+  const networkErrors = []
   page.on('pageerror', (error) => problems.push(`pageerror: ${String(error).slice(0, 200)}`))
   page.on('console', (message) => { if (message.type() === 'error') problems.push(`console: ${message.text().slice(0, 200)}`) })
+  page.on('response', (response) => {
+    if (response.status() >= 400) networkErrors.push(`${response.status()} ${response.request().method()} ${response.url()}`)
+  })
   await page.goto(url, { waitUntil: 'load' })
-  return { browser, context, page, problems }
+  return { browser, context, page, problems, networkErrors }
 }
 
 /** 关掉「内测声明」弹窗（新 profile 首次启动会现，settings 里预置版本号可免）。 */

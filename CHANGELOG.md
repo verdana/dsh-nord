@@ -6,6 +6,15 @@
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循
 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [未发布]
+
+### 文档 / 工程
+
+- 兼容性核查推进到 dsh `0.4.0-rc.1`：14 个 `@deepseek-ai/dsh-*` devDependencies 从 `0.3.0-rc.3` 升到 `0.4.0-rc.1`，`cordis` 4.2.1 → 4.3.0、`schemastery` 3.20.1 → 3.21.0；旧锁存在精确 peer 冲突，删除 `node_modules` 与锁后干净重装。rc.3 → rc.1 横跨 6,832 个文件，但插件消费的接口与主题设计 token 保持兼容，**生产运行时代码零改动**，支持窗口推进为 `0.4.0 / 0.3.0 / 0.2.2`（`0.2.1` / `0.2.0` 出窗，代码暂留）。详见 [COMPAT-0.4.0-rc.1.md](./COMPAT-0.4.0-rc.1.md)。
+- `0.4.0-rc.1` 上 `npm run build`、`npm run typecheck`、38 项单测、真实页面上的 `verify-settings` 与 `verify-compat`、以及隔离 `dsh plugin add` 的 link / tarball 安装全部通过；兼容探针把夹具通知迁到 `ui-settings-general.welcomeNoticeVersion = 2026-09-28.1`，跳过侧栏不展示的 `subagent` / `side` 会话，收集 HTTP `>= 400`，并把旧会话历史 `changes.summary` 的设计内 404 从错误闸中精确豁免。版本号保持 `0.4.5`，不发版。
+- 兼容性核查推进到 dsh `0.3.0-rc.3`：14 个 `@deepseek-ai/dsh-*` devDependencies 升到 `0.3.0-rc.3`，`cordis` 4.2.0 → 4.2.1、`schemastery` 3.20.0 → 3.20.1。rc.1 → rc.3 共 4,269 个文件，主力是 computer use（cua）迁入与清理、会话相关改动；插件消费的 14 个包只有 README / `package.json`（`ui-settings` 一处注释、`dsh-session` 一处测试），壳与加载器相关包也只有文档 / 包元数据 / 注释，**插件运行时代码零改动**（见 [COMPAT-0.3.0-rc.3.md](./COMPAT-0.3.0-rc.3.md)）。
+- `0.3.0-rc.3` 上构建、`tsc` 与 38 项单测全绿；运行中的宿主 `GET /nord/balance` → 401、未知路径 → 404。浏览器侧本轮未重跑（原因同 rc.1 轮），残余风险写在 COMPAT 文件里。版本号保持 `0.4.5`，不发版。
+
 ## [0.4.5] - 2026-12-13
 
 ### 文档 / 工程
