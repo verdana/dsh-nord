@@ -1,28 +1,30 @@
 /**
- * Host half: serves the DeepSeek account balance to the browser half and owns
- * this plugin's settings namespace.
+ * Host half: serves the signed-in DSH account's DeepSeek balance to the browser
+ * half and owns this plugin's settings namespace.
  *
- * The API key never leaves this process — the route answers with balance fields
- * only, and it is reachable only through the same browser-session fence that
- * guards every other page of the Web GUI.
+ * The account grant never leaves this process — the route answers with balance
+ * fields and an optional usage link only, and it is reachable only through the
+ * same browser-session fence that guards every other page of the Web GUI.
  */
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Context } from '@deepseek-ai/cordis'
-import { credentialRef } from '@deepseek-ai/dsh-credentials'
 import type {} from '@deepseek-ai/dsh-host-webserver'
 import type {} from '@deepseek-ai/dsh-settings'
-import { parseBalance, type BalanceFailure, type BalancePayload } from './balance.ts'
+import {
+  readAccountBalance,
+  type AccountClientMetadata,
+  type BalanceFailure,
+  type BalancePayload,
+  type DeepSeekAccountService,
+} from './balance.ts'
 import { BALANCE_PATH, type Config as NordConfig } from './config.ts'
 import { Config } from './schema.ts'
 
 export const name = 'dsh-nord'
 export { Config }
 
-/** Credential reference holding the DeepSeek API key. */
-const API_KEY_REF = credentialRef('DEEPSEEK_API_KEY')
-
-/** Upstream deadline; the browser receives the failure as an error payload. */
-const REQUEST_TIMEOUT_MS = 15_000
+/** Client version forwarded to the account platform when the Host exposes none. */
+const ACCOUNT_CLIENT_VERSION = '0.4.0-rc.1'
 
 /**
  * dsh hands a `.volatile()` field over as a `Volatile<T>` wrapper whose `.get()`
@@ -40,6 +42,13 @@ function resolved(config: NordConfig): NordConfig {
   const out = { ...config } as Record<string, unknown>
   for (const key of Object.keys(out)) out[key] = live(out[key])
   return out as unknown as NordConfig
+}
+
+/** First language tag from the browser's request, if one is present. */
+function requestLocale(req: IncomingMessage): string {
+  const header = req.headers['accept-language']
+  const first = typeof header === 'string' ? header.split(',')[0]?.trim() : undefined
+  return first === undefined || first === '' || first === '*' ? 'zh-CN' : first
 }
 
 /**
@@ -81,9 +90,9 @@ export function apply(ctx: Context, config: NordConfig): void {
 
 /**
  * Answer one balance request.
- * @param ctx - context holding the optional credential provider.
+ * @param ctx - context holding the DSH account service.
  * @param source - current resolved configuration.
- * @param req - the balance request; only its method is read.
+ * @param req - the balance request; only its method and language are read.
  * @param res - response owner.
  * @returns completion after the response is ended.
  */
@@ -101,31 +110,16 @@ async function handleBalance(
   }
   const config = source()
   if (!config.balanceEnabled) return sendJson(res, { error: 'disabled' } satisfies BalanceFailure)
-  const credentials = ctx.get('credentials')
-  if (credentials === undefined) return sendJson(res, { error: 'credentials-unavailable' } satisfies BalanceFailure)
 
-  // Every failure below — including a throwing credential lookup, which used to
-  // escape this handler and surface as an empty 400 — leaves as one payload.
-  let outcome: BalancePayload | BalanceFailure
-  try {
-    const resolved = await credentials.resolve(API_KEY_REF)
-    if (resolved === undefined) outcome = { error: 'credentials-missing' }
-    else {
-      const url = `${config.baseURL.replace(/\/+$/, '')}/user/balance`
-      const response = await fetch(url, {
-        headers: { authorization: `Bearer ${resolved.value}` },
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-      })
-      if (!response.ok) outcome = { error: 'upstream-failed', status: response.status }
-      else {
-        const payload = parseBalance(await response.json(), Date.now())
-        outcome = payload ?? { error: 'malformed-response' }
-      }
-    }
-  } catch (error) {
-    outcome = { error: 'request-failed', detail: errorMessage(error) }
+  const account = ctx.get('deepseekAccount') as DeepSeekAccountService | undefined
+  if (account === undefined) return sendJson(res, { error: 'account-unavailable' } satisfies BalanceFailure)
+
+  const client: AccountClientMetadata = {
+    version: process.env.DSH_CLIENT_VERSION?.trim() || ACCOUNT_CLIENT_VERSION,
+    locale: requestLocale(req),
+    timezoneOffsetSeconds: -new Date().getTimezoneOffset() * 60,
   }
-  return sendJson(res, outcome)
+  return sendJson(res, await readAccountBalance(account, client))
 }
 
 /**
@@ -136,9 +130,4 @@ function sendJson(res: ServerResponse, body: BalancePayload | BalanceFailure): v
   res.setHeader('content-type', 'application/json')
   res.setHeader('cache-control', 'no-store')
   res.end(JSON.stringify(body))
-}
-
-/** Render any thrown value as a diagnostic string. */
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
 }

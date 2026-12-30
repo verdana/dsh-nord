@@ -4,8 +4,7 @@ import { createPortal } from 'react-dom'
 import { useAnchoredPosition, useDismissOnOutsidePointer } from './anchored.ts'
 import type { PropsLocale, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots'
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
-import type {} from '@deepseek-ai/dsh-client-ui-session/client'
-import { usageLink } from '../usage.ts'
+import { formatBalance } from '../balance.ts'
 import type { NordKey } from './locales.ts'
 import { BAR_ATTR, PANEL_ATTR, USAGE_ATTR } from './nord.ts'
 import type { createNordBalanceStore } from './stores.ts'
@@ -38,25 +37,10 @@ const PANEL_GAP = 8
 /** Unplaced portal panel: hidden but laid out so the clamp measures real dimensions. */
 const MEASURE_STYLE: CSSProperties = { visibility: 'hidden', left: 0, top: 0 }
 
-/**
- * The `modelSelection` projection as the panel reads it: the Host's durable
- * model-selection fold, narrowed to the one field the usage link consults.
- */
-interface ModelSelectionProjection {
-  /** Selection the next request should use; null before the Session has one. */
-  readonly next: { readonly provider: string } | null
-}
-
-/** The Session standard kit's projection reader (`ui-session` supplies the seat). */
-type ProjectionReader = (key: string) => ModelSelectionProjection | undefined
-
-/** Reader used when the shell ships no `ui-session` adapter: no selection, no link. */
-const NO_PROJECTION: ProjectionReader = () => undefined
-
 /** Failure codes the dictionary carries copy for. */
 const ERROR_KEYS: Record<string, NordKey> = {
-  'credentials-missing': 'error.credentials-missing',
-  'credentials-unavailable': 'error.credentials-unavailable',
+  'account-unavailable': 'error.account-unavailable',
+  'account-signed-out': 'error.account-signed-out',
   disabled: 'error.disabled',
   'upstream-failed': 'error.upstream-failed',
   'malformed-response': 'error.malformed-response',
@@ -98,7 +82,7 @@ function stampLabel(fetchedAt: number, t: BalanceBarProps['t']): string {
  * @param props - composed slot props.
  * @returns the bar element, or null while the readout is not in use.
  */
-export function BalanceBar({ useStore, t, useProjection }: BalanceBarProps) {
+export function BalanceBar({ useStore, t }: BalanceBarProps) {
   const phase = useStore(s => s.phase)
   const currency = useStore(s => s.currency)
   const total = useStore(s => s.total)
@@ -107,18 +91,7 @@ export function BalanceBar({ useStore, t, useProjection }: BalanceBarProps) {
   const available = useStore(s => s.available)
   const fetchedAt = useStore(s => s.fetchedAt)
   const error = useStore(s => s.error)
-  const baseURL = useStore(s => s.baseURL)
-
-  // The Session's live model provider is the primary account signal. The seat
-  // itself stays `any` in this plugin — the shell's `ui-session` type entry
-  // resolves the controller types of a Host deployment package this plugin does
-  // not depend on — so `ModelSelectionProjection` above declares the one key
-  // read here and the reader is asserted once. The fallback only covers a shell
-  // that delivers no seat at all; a session-scoped entry either always has one
-  // or never does, so the hook order cannot change under a mounted readout.
-  const readProjection = (useProjection ?? NO_PROJECTION) as ProjectionReader
-  const selection = readProjection('modelSelection')
-  const usage = usageLink(selection?.next?.provider, baseURL)
+  const usageUrl = useStore(s => s.usageUrl)
 
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLButtonElement | null>(null)
@@ -222,7 +195,7 @@ export function BalanceBar({ useStore, t, useProjection }: BalanceBarProps) {
         {' '}
         {currency}
         {' '}
-        {total}
+        {formatBalance(total)}
         {available ? '' : ` · ${t('balance.insufficient')}`}
       </button>
       {open && createPortal(
@@ -238,22 +211,22 @@ export function BalanceBar({ useStore, t, useProjection }: BalanceBarProps) {
               <BalanceIcon />
               {t('balance.dialog.title')}
             </span>
-            <span>{`${currency} ${total}`}</span>
+            <span>{`${currency} ${formatBalance(total)}`}</span>
           </header>
           <hr />
           <dl>
             <dt>{t('balance.dialog.granted')}</dt>
-            <dd>{`${granted} ${currency}`}</dd>
+            <dd>{`${formatBalance(granted)} ${currency}`}</dd>
             <dt>{t('balance.dialog.toppedUp')}</dt>
-            <dd>{`${toppedUp} ${currency}`}</dd>
+            <dd>{`${formatBalance(toppedUp)} ${currency}`}</dd>
             <dt>{t('balance.dialog.status')}</dt>
             <dd>{available ? t('balance.dialog.available') : t('balance.insufficient')}</dd>
             <dt>{t('balance.dialog.updated')}</dt>
             <dd>{stampLabel(fetchedAt, t)}</dd>
           </dl>
-          {usage === undefined ? null : (
+          {usageUrl === '' ? null : (
             <p {...USAGE_PROPS}>
-              <a href={usage} target="_blank" rel="noreferrer">{t('balance.dialog.usage')}</a>
+              <a href={usageUrl} target="_blank" rel="noreferrer">{t('balance.dialog.usage')}</a>
             </p>
           )}
         </div>,

@@ -16,7 +16,7 @@ A Nord repaint for the [dsh](https://github.com/deepseek-ai/deepseek-harness) We
 - **Selectable fonts** —— Interface font and code font are chosen separately: follow the system, one of eight presets (Maple Mono, JetBrains Mono, Cascadia Code, Fira Code, Sarasa Gothic, LXGW WenKai, HarmonyOS Sans, MiSans), or your own CSS `font-family` string. A preset is a full fallback stack, so a family you don't have installed drops through to the next one, with CJK fallbacks appended by the plugin; every row in the dropdown renders in its own font, so you see the real result before you pick it. The UI font size still derives from dsh's *Font size* setting.
 
   > Starting with dsh **0.2.1**, the host ships its own font and size settings (Settings → General settings → Font size as of 0.2.2), and this plugin steps aside: it injects no font stylesheet at all and the settings page's font group keeps a single explanatory line. On the other supported host (0.2.0) the plugin still provides font replacement.
-- **Balance readout** —— Below the composer, on the same row as the official turn/step stats. Click it for a detail panel. With a DeepSeek model (or when the balance endpoint itself is DeepSeek), the panel gains a *Usage* row linking to [platform.deepseek.com/usage](https://platform.deepseek.com/usage); panels for other providers are left untouched.
+- **Balance readout** —— Below the composer, on the same row as the official turn/step stats. Click it for a detail panel. The figures come from the DeepSeek account currently signed in to DSH, using the same wallet data as the official account settings; `DEEPSEEK_API_KEY` is no longer read. When signed out or when the read fails, the bar shows the corresponding error message and leaves theme, fonts, and settings unaffected. The panel keeps a *Usage* row linking to [platform.deepseek.com/usage](https://platform.deepseek.com/usage).
 
   ![Balance detail](assets/03-balance.png)
 
@@ -31,7 +31,7 @@ A Nord repaint for the [dsh](https://github.com/deepseek-ai/deepseek-harness) We
 ## Requirements
 
 - Supported dsh: **`0.4.0-rc.1`** (the current build baseline; this round's build, type check, 38 unit tests, real-page probes, and link / tarball install checks are all green), **`0.3.0`**, and **`0.2.2`** (the two fallback generations in the support window, tested in earlier rc rounds and not re-run this round); **`0.2.1` / `0.2.0`** have dropped out of the window — their code is kept this round but not re-run; **`0.1.7` and older are no longer supported** (the `engines.dsh` floor is still `>=0.2.0-0`, narrowed in the next cleanup) — see [Compatibility](#compatibility).
-- The balance readout needs `DEEPSEEK_API_KEY` (resolved through dsh's credentials service). Without credentials the bar shows an error message; theme, fonts, and settings are unaffected.
+- The balance readout needs a DeepSeek account signed in to DSH; it reads ordinary and promotional wallets through the host's `deepseekAccount` service. When signed out or when the read fails, the bar shows an error message; theme, fonts, and settings are unaffected.
 
 ### Compatibility
 
@@ -107,7 +107,7 @@ Settings panel → left nav *Nord theme* (after General, Models, Built-in Plugin
 | `codeFontCustom` | empty | CSS `font-family` list used when `codeFont: custom` |
 | `balanceEnabled` | true | Show the balance bar at the bottom |
 | `refreshSeconds` | 60 | Balance refresh interval, 15–3600 |
-| `baseURL` | `https://api.deepseek.com` | Balance endpoint |
+| `baseURL` | `https://api.deepseek.com` | Kept for compatibility; no longer used to read the balance |
 
 Preset ids: `maple`, `jetbrains`, `cascadia`, `fira`, `sarasa`, `lxgw`, `harmony`, `misans`.
 
@@ -126,7 +126,7 @@ You can also override by `id: dsh-nord` in the profile's `cordis.patch.yml`. A p
     codeFontCustom: ''
     balanceEnabled: true
     refreshSeconds: 60
-    baseURL: https://api.deepseek.com
+    baseURL: https://api.deepseek.com # kept for compatibility; no longer used to read the balance
 ```
 
 `uiFontCustom` / `codeFontCustom` take CSS `font-family` syntax, comma-separated, e.g. `'LXGW WenKai', 'Microsoft YaHei'`. The plugin keeps only the family names it can recognize (semicolons, braces, quotes, parentheses and the like are dropped), re-quotes them, and appends CJK fallbacks; generic families such as `sans-serif` stay unquoted.

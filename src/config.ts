@@ -36,7 +36,11 @@ export interface Config extends FontConfig {
   balanceEnabled: boolean
   /** Balance refresh interval in seconds. */
   refreshSeconds: number
-  /** DeepSeek API origin used for the balance request. */
+  /**
+   * Deprecated: retained so settings documents written by older versions still
+   * validate. Balance lookups now come from the DSH account service and ignore
+   * this value.
+   */
   baseURL: string
 }
 
@@ -53,5 +57,6 @@ export const DEFAULTS: Config = {
   codeFontCustom: '',
   balanceEnabled: true,
   refreshSeconds: 60,
+  // Inert legacy default; see Config.baseURL.
   baseURL: 'https://api.deepseek.com',
 }

@@ -6,6 +6,12 @@
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循
 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [Unreleased]
+
+### 修复
+
+- **余额条显示「上游返回错误」**。旧实现用 `DEEPSEEK_API_KEY` 直接请求 `GET /user/balance`，而本机保存的 API Key 已失效，上游返回 401；实际登录的 DeepSeek 账号余额可通过官方账号接口正常读取（查询时约 ¥9.32）。余额条现在通过 DSH 注入的 `deepseekAccount` 服务读取当前登录账号的普通钱包与赠送钱包，再在插件侧归集、精确相加并向下取整到两位小数；未登录、读取失败、响应格式异常与宿主缺少该服务分别映射为独立错误码。`baseURL` 配置保留兼容但不再参与余额读取。新增 9 项余额单测，全量 33 项单测通过。
+
 ## [0.4.6] - 2026-12-27
 
 ### 文档 / 工程

@@ -1,6 +1,6 @@
 /**
- * This plugin's own page in the settings panel: the theme, font, balance, and
- * endpoint controls, rendered into the `settings.section` content column.
+ * This plugin's own page in the settings panel: the theme, font, and balance
+ * controls, rendered into the `settings.section` content column.
  *
  * The page owns its internals, its copy, and its write path; the shell owns the
  * panel, the nav row, and the scrolling column. Nothing here draws a card — a
@@ -347,7 +347,6 @@ export function NordSection({ useStore, t, save }: NordSectionProps) {
   const hostFonts = useStore(s => s.hostFonts)
   const balanceEnabled = useStore(s => s.balanceEnabled)
   const refreshSeconds = useStore(s => s.refreshSeconds)
-  const baseURL = useStore(s => s.baseURL)
   const writable = useStore(s => s.writable)
   const served = useStore(s => s.served)
   const error = useStore(s => s.error)
@@ -356,7 +355,7 @@ export function NordSection({ useStore, t, save }: NordSectionProps) {
 
   const disabled = !writable
   const locked = disabled ? t('page.readonly') : undefined
-  // Both fields configure the bar, so they follow its own switch.
+  // The interval configures the bar, so it follows its own switch.
   const fieldDisabled = disabled || !balanceEnabled
   // The two font rows only do anything while the font layer is on.
   const fontDisabled = disabled || !fontEnabled
@@ -466,25 +465,6 @@ export function NordSection({ useStore, t, save }: NordSectionProps) {
             }
             // The draft never became a writable value; put the field back.
             event.currentTarget.value = String(refreshSeconds)
-          }}
-        />
-      </div>
-      <div style={ROW_STYLE}>
-        <div style={ROW_TEXT_STYLE}>
-          <div style={LABEL_STYLE}>{t('page.baseURL')}</div>
-          <div style={HINT_STYLE}>{t('page.baseURLHint')}</div>
-        </div>
-        <Input
-          key={baseURL}
-          type="text"
-          defaultValue={baseURL}
-          disabled={fieldDisabled}
-          aria-label={t('page.baseURL')}
-          style={URL_STYLE}
-          onBlur={(event) => {
-            const next = event.currentTarget.value.trim()
-            event.currentTarget.value = next
-            if (next !== '' && next !== baseURL) void save('baseURL', next)
           }}
         />
       </div>

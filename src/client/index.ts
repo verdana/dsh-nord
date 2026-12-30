@@ -301,9 +301,6 @@ export function apply(ctx: ClientContext): void {
 
       const start = (value: Config): void => {
         stop()
-        // The endpoint travels with the reading: the panel's usage link falls
-        // back to it when the Session carries no model selection.
-        publish(actions => { actions.endpoint(value.baseURL) })
         if (!value.balanceEnabled) {
           publish(actions => { actions.clear() })
           return
@@ -320,8 +317,7 @@ export function apply(ctx: ClientContext): void {
         const value = effective()
         if (applied !== undefined
           && applied.balanceEnabled === value.balanceEnabled
-          && applied.refreshSeconds === value.refreshSeconds
-          && applied.baseURL === value.baseURL) return
+          && applied.refreshSeconds === value.refreshSeconds) return
         applied = value
         start(value)
       }
@@ -367,4 +363,3 @@ export function apply(ctx: ClientContext): void {
     }, BalanceBar))
   })
 }
-

@@ -16,7 +16,7 @@
 - **字体可选** —— 界面字体与代码字体分开选：跟随系统、八个预设（Maple Mono、JetBrains Mono、Cascadia Code、Fira Code、更纱黑体、霞鹜文楷、HarmonyOS Sans、MiSans），或者自己填一条 CSS `font-family`。预设是一整条回退栈，没装的家族自动落到下一个，中文回退由插件补在后面；下拉里的每一行用它自己的字体渲染，所以挑之前就能看到实际效果。界面字号仍跟随 dsh 的「字号大小」设置派生。
 
   > dsh **0.2.1** 起自带字体与字号设置（设置 → 通用设置 → 字号大小，0.2.2 起的菜单名），本插件随之让位：不再注入任何字体样式表，设置页的字体组只留一行说明。0.2.0 上仍由本插件提供字体替换。
-- **余额读数** —— composer 下方，与官方的轮次/步骤统计在同一行。点击弹出明细面板。用 DeepSeek 模型时（或余额接口就是 DeepSeek 时），面板底部多一行「用量信息」，直达 [platform.deepseek.com/usage](https://platform.deepseek.com/usage)；其他供应商的面板保持原样。
+- **余额读数** —— composer 下方，与官方的轮次/步骤统计在同一行。点击弹出明细面板。数据读取 DSH 当前登录的 DeepSeek 账号，与官方账号设置使用同一份钱包数据，不再读取 `DEEPSEEK_API_KEY`；未登录或读取失败时显示对应错误文案，主题、字体和设置不受影响。面板底部保留一行「用量信息」，直达 [platform.deepseek.com/usage](https://platform.deepseek.com/usage)。
 
   ![余额明细](assets/03-balance.png)
 
@@ -31,7 +31,7 @@
 ## 环境要求
 
 - 支持的 dsh：**`0.4.0-rc.1`**（当前构建基线；本轮构建 / 类型检查 / 38 项单测、真实页面探针与 link / tarball 安装实测全绿）、**`0.3.0`**、**`0.2.2`**（后两代为支持窗口内的回退代，在此前 rc 轮实测，本轮未复跑）；**`0.2.1` / `0.2.0`** 已出窗，代码本轮保留但未复跑；**`0.1.7` 及更早不再支持**（`engines.dsh` 下限仍是 `>=0.2.0-0`，下一轮清理时一并收窄），详见[兼容性](#兼容性)。
-- 余额读数需要 `DEEPSEEK_API_KEY`（由 dsh 的 credentials 服务解析）。没有凭据时余额条显示错误文案，主题、字体、设置不受影响。
+- 余额读数需要 DSH 已登录 DeepSeek 账号；它通过宿主提供的 `deepseekAccount` 服务读取普通钱包与赠送钱包。未登录或读取失败时余额条显示错误文案，主题、字体、设置不受影响。
 
 ### 兼容性
 
@@ -107,7 +107,7 @@ dsh plugin --profile web add dsh-nord
 | `codeFontCustom` | 空 | `codeFont: custom` 时使用的 CSS `font-family` 列表 |
 | `balanceEnabled` | true | 显示底部余额条 |
 | `refreshSeconds` | 60 | 余额刷新间隔，15–3600 |
-| `baseURL` | `https://api.deepseek.com` | 余额接口地址 |
+| `baseURL` | `https://api.deepseek.com` | 兼容保留，不再用于读取余额 |
 
 预设 id：`maple`、`jetbrains`、`cascadia`、`fira`、`sarasa`、`lxgw`、`harmony`、`misans`。
 
@@ -126,7 +126,7 @@ dsh plugin --profile web add dsh-nord
     codeFontCustom: ''
     balanceEnabled: true
     refreshSeconds: 60
-    baseURL: https://api.deepseek.com
+    baseURL: https://api.deepseek.com # 兼容保留，不再用于读取余额
 ```
 
 `uiFontCustom` / `codeFontCustom` 按 CSS `font-family` 语法写，逗号分隔，例如 `'LXGW WenKai', 'Microsoft YaHei'`。插件只保留能识别的家族名（分号、花括号、引号、括号等一律丢弃），再用引号重新拼好，并在末尾补上中文回退；`sans-serif` 这类通用族保持不加引号。
